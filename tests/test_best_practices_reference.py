@@ -20,11 +20,33 @@ CANONICAL_SOURCES = {
     "harness-engineering": "https://lilianweng.github.io/posts/2026-07-04-harness/",
     "anthropic-agent-evals": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
     "openai-eval-best-practices": "https://developers.openai.com/api/docs/guides/evaluation-best-practices",
-    "openai-trace-grading": "https://developers.openai.com/api/docs/guides/trace-grading",
+    "openai-agent-evals": "https://developers.openai.com/api/docs/guides/agent-evals/",
     "google-agent-observability": "https://google.github.io/agents-cli/guide/observability/",
     "google-bigquery-agent-analytics": "https://google.github.io/agents-cli/guide/observability/bq-agent-analytics/",
     "langfuse-evaluation-concepts": "https://langfuse.com/docs/evaluation/core-concepts",
     "langfuse-annotation-queues": "https://langfuse.com/docs/evaluation/evaluation-methods/annotation-queues",
+    "anthropic-fold-subagents": "https://claude.com/blog/building-agents-when-to-fold-subagents-into-your-main-agent-loop",
+    "anthropic-ideas-to-agents": "https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents",
+    "anthropic-safety-evals": "https://www.anthropic.com/news/building-strong-safety-evaluations",
+    "anthropic-agent-memory": "https://www.anthropic.com/research/components-of-agent-memory",
+    "mcp-2026-07-28": "https://blog.modelcontextprotocol.io/posts/2026-07-28/",
+    "hamel-judges-as-classifiers": "https://arize.com/blog/ai-evals-are-a-data-science-problem-what-most-teams-get-wrong/",
+    "anthropic-support-agent": "https://platform.claude.com/docs/en/about-claude/use-case-guides/customer-support-chat",
+    "tau2-bench": "https://github.com/sierra-research/tau2-bench",
+    "typesafe-jev-docs": "https://docs.typesafe.ai",
+    "raschka-jev": "https://magazine.sebastianraschka.com/p/classifier-history-and-jev",
+    "pipecat-jev": "https://docs.pipecat.ai/api-reference/server/classifiers/jev",
+    "anthropic-ticket-routing": "https://platform.claude.com/docs/en/about-claude/use-case-guides/ticket-routing",
+    "encoders-vs-prompting": "https://arxiv.org/abs/2602.06370",
+    "hf-distillation": "https://huggingface.co/blog/synthetic-data-save-costs",
+    "intercom-fin-procedures": "https://www.intercom.com/help/en/articles/12495167-fin-procedures-explained",
+    "intercom-fin-guidance": "https://www.intercom.com/help/en/articles/10560969-fin-guidance-best-practices-and-examples",
+    "intercom-fin-testing": "https://www.intercom.com/help/en/articles/14077180-evals-vs-simulations-vs-batch-tests-vs-previews",
+    "intercom-fin-cli": "https://www.intercom.com/help/en/articles/14497543-getting-started-with-the-fin-cli",
+    "intercom-fin-agent-api-mcp": "https://www.intercom.com/help/en/articles/15481203-fin-agent-api-mcp-server",
+    "intercom-fin-metrics": "https://www.intercom.com/help/en/articles/15599377-update-to-fin-performance-metrics",
+    "intercom-fin-reranker": "https://fin.ai/research/how-we-built-a-world-class-reranker-for-fin/",
+    "openai-agents-api": "https://openai.com/index/introducing-the-agents-api/",
 }
 
 CONSUMERS = (
@@ -36,10 +58,12 @@ CONSUMERS = (
 
 REQUIRED_TOPICS = (
     "## Choosing the simplest architecture",
+    "## Choosing a model for each decision",
     "## Workflow and agent patterns",
     "## Tool design",
     "## Context and memory",
     "## Evaluation and observability",
+    "## Building on a hosted agent platform",
     "## Safety, control, and failure recovery",
     "## Eval-grounded harness improvement",
     "## Recommendation checklist",
@@ -62,7 +86,7 @@ def test_canonical_source_inventory_has_stable_links_and_access_dates() -> None:
     for source_id, url in CANONICAL_SOURCES.items():
         assert markdown_urls(source_section).count(url) == 1, source_id
         row = next(line for line in source_section.splitlines() if url in line)
-        assert re.search(r"\| 2026-07-(?:17|28) \|$", row), source_id
+        assert re.search(r"\| 2026-12-15 \|$", row), source_id
 
 
 def test_reference_uses_public_paths_and_does_not_duplicate_the_canonical_pdf() -> None:
@@ -99,6 +123,9 @@ def test_reference_covers_required_agent_building_topics() -> None:
         "offline evaluation",
         "online evaluation",
         "random sample",
+        "jev",
+        "escalation",
+        "chance-corrected",
     )
     for phrase in required_guidance:
         assert phrase in reference.lower()

@@ -89,7 +89,7 @@ The provider APIs for programmatic evaluator-rule setup may evolve. Preview mapp
 ## Primary references
 
 - [OpenAI, Evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices) — continuous evaluation, production-derived cases, logging and human calibration.
-- [OpenAI, Trace grading](https://developers.openai.com/api/docs/guides/trace-grading) — structured grading of end-to-end traces and filtered trace runs.
+- [OpenAI, Evaluate agent workflows](https://developers.openai.com/api/docs/guides/agent-evals/) - inspecting agent traces and turning them into repeatable checks (replaces the trace-grading guide, retired 2026-11-30).
 - [Anthropic, Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) — automated evals, production monitoring, transcript review and human calibration as complementary layers.
 - [Google Agents CLI, Observability](https://google.github.io/agents-cli/guide/observability/) — production traces, prompt-response logging and environment-specific content capture.
 - [Google Agents CLI, BigQuery Agent Analytics](https://google.github.io/agents-cli/guide/observability/bq-agent-analytics/) — production conversation analysis, counts, error discovery and LLM-as-judge scoring.
