@@ -47,6 +47,20 @@ CANONICAL_SOURCES = {
     "intercom-fin-metrics": "https://www.intercom.com/help/en/articles/15599377-update-to-fin-performance-metrics",
     "intercom-fin-reranker": "https://fin.ai/research/how-we-built-a-world-class-reranker-for-fin/",
     "openai-agents-api": "https://openai.com/index/introducing-the-agents-api/",
+    "mcp-authorization": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+    "mcp-security": "https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices",
+    "mcp-build-server": "https://modelcontextprotocol.io/docs/develop/build-server",
+    "mcp-python-sdk-migration": "https://py.sdk.modelcontextprotocol.io/migration/",
+    "mcp-inspector": "https://modelcontextprotocol.io/docs/tools/inspector",
+    "mcp-registry": "https://modelcontextprotocol.io/registry/about",
+    "claude-code-mcp": "https://code.claude.com/docs/en/mcp",
+    "claude-api-mcp-connector": "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector",
+    "anthropic-tool-search": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool",
+    "anthropic-code-execution-mcp": "https://www.anthropic.com/engineering/code-execution-with-mcp",
+    "claude-ai-custom-connectors": "https://claude.com/docs/connectors/custom/add-unlisted",
+    "openai-mcp": "https://developers.openai.com/api/docs/guides/tools-connectors-mcp",
+    "langchain-mcp": "https://docs.langchain.com/oss/python/langchain/mcp",
+    "intercom-fin-mcp": "https://fin.ai/help/en/articles/13976067-add-mcp-connectors-for-popular-apps-or-custom-mcps",
 }
 
 CONSUMERS = (
@@ -61,6 +75,7 @@ REQUIRED_TOPICS = (
     "## Choosing a model for each decision",
     "## Workflow and agent patterns",
     "## Tool design",
+    "## MCP servers",
     "## Context and memory",
     "## Evaluation and observability",
     "## Building on a hosted agent platform",
@@ -126,6 +141,8 @@ def test_reference_covers_required_agent_building_topics() -> None:
         "jev",
         "escalation",
         "chance-corrected",
+        "streamable http",
+        "token passthrough",
     )
     for phrase in required_guidance:
         assert phrase in reference.lower()

@@ -78,9 +78,67 @@ Tools are contracts between non-deterministic model behavior and deterministic s
 
 For large tool inventories, prefer on-demand tool search and programmatic tool calling (the model writes code that calls tools and returns only the result) over loading every definition into context. [S23] [S40]
 
-MCP servers following the 2026-07-28 specification are stateless: state travels as explicit handles the model passes back as arguments, and a server can request confirmation in the middle of a call. Design tools so the handle, not hidden session state, carries continuity, and use in-call confirmation for consequential actions. [S23]
+MCP servers following the 2026-07-28 specification (see "MCP servers") are stateless: state travels as explicit handles the model passes back as arguments, and a server can request confirmation in the middle of a call. Design tools so the handle, not hidden session state, carries continuity, and use in-call confirmation for consequential actions. [S23]
 
 Tool quality is empirical. Prototype against realistic tasks, inspect raw calls and results, measure errors and unnecessary calls, and improve the schema, description, payload, or deterministic implementation before adding task-specific prompt patches. Validate improvements on held-out cases. [S2]
+
+## MCP servers
+
+MCP (Model Context Protocol) is an open protocol that lets any compatible client, such as Claude Code, claude.ai, the Claude API, OpenAI agents, LangChain agents, or Intercom Fin, use tools, resources, and prompts served by a separate process. It is a distribution and ownership mechanism for tools, not a better kind of tool: every tool-design rule above still applies. [S23] [S43]
+
+When to use which:
+
+- **In-process tools (function calling)** are the default: one agent, code we own, a handful of tools, lowest latency, nothing extra to host or secure.
+- **An MCP server** fits when several clients need the same capability, another team owns the capability, each user must sign in with their own account (per-user OAuth), or a vendor already runs a server we want.
+- **A platform's native API connector** (for example a Fin data connector) fits when a hosted agent needs a few HTTP calls to our API. Use the platform's MCP option only when the server already exists for other clients. Fin's MCP connectors share one OAuth connection across the workspace and make one connector call per turn. [S54]
+
+Context cost decides how MCP tools are loaded. Five typical servers can add about 55k tokens of tool definitions, and tool selection degrades past roughly 30 to 50 tools. Use deferred loading or tool search once a client has more than about 10 tools or 10k tokens of definitions; it cuts definition tokens by more than 85%. Where a sandbox exists, letting the model write code that calls MCP tools and returns only the result can cut tokens further. [S49] [S50]
+
+Protocol facts that shape design (2026-07-28 specification): [S23]
+
+- Servers are stateless: there is no session handshake, so any instance behind a load balancer can answer. State that must persist is an explicit handle a tool returns and the model passes back as an argument. Handles must be random and bound to the user; holding one is not authentication. [S42]
+- A server needing user input mid-call returns an input request and the client retries with the answers. This replaces server-initiated elicitation and sampling.
+- Roots, sampling, logging, the HTTP+SSE transport, and dynamic client registration are deprecated with a 12-month window. Servers built before July 2026 need updating; test both protocol eras.
+
+Local vs remote:
+
+| | Local (stdio) | Remote (Streamable HTTP) |
+|---|---|---|
+| Runs | As a process the client launches on the same machine | As a web service, shareable and horizontally scalable |
+| Fits | Developer tools, local files, prototypes | Anything shared, hosted, or used by claude.ai, the Claude API, or Fin |
+| Credentials | Environment variables | OAuth 2.1, or a static token or header |
+| Watch for | Never write to stdout; it corrupts the protocol. Show the launch command before running it | Must be reachable by the client; private networks need a vendor tunnel |
+
+Authentication for remote servers: [S41] [S42]
+
+- The server is an OAuth 2.1 resource server. It publishes protected-resource metadata so clients can discover the authorization server, uses PKCE, requires the `resource` parameter, and validates that each token's audience is itself.
+- Prefer client ID metadata documents, then pre-registered clients; dynamic client registration is deprecated.
+- Never pass a received token through to another API. Request least-privilege scopes and step up only when needed.
+- Static API keys or headers are acceptable for server-to-server use where per-user identity is not needed. Some clients cannot complete OAuth unattended (for example Claude Code in non-interactive runs), and the Claude API and OpenAI expect the caller to obtain and refresh the token.
+
+Giving a server to an agent: [S47] [S48] [S51] [S52] [S53] [S54]
+
+| Client | How | Notes |
+|---|---|---|
+| Claude Code | `claude mcp add --transport http\|stdio` | Scopes: local and user (private) or project (committed `.mcp.json`). Project servers load without approval in non-interactive runs. Tool search is on by default. |
+| claude.ai | Customize, Connectors, Add custom connector | Public HTTPS only. On Team and Enterprise only an owner can add one. Individual tools can be blocked. |
+| Claude API | `mcp_servers` plus an `mcp_toolset` tool (beta) | Remote servers, tools only. Allowlist tools and defer loading per tool. Caller supplies the token. |
+| OpenAI | Responses `mcp` tool or the Agents SDK MCP classes | Approval required by default. Allowlist tools and defer loading. |
+| LangChain | `MCPAdapter` (beta) | Replaces the older adapters package. |
+| Intercom Fin | Settings, Data connectors, Custom MCP | Each tool becomes a data connector that must be set live. Shared OAuth, one call per turn. |
+
+The MCP Registry (preview) publishes metadata for public servers only; private servers need a self-hosted registry. [S46]
+
+Build and test: use the official SDKs (Python `MCPServer`, formerly FastMCP; TypeScript `McpServer`) and test with MCP Inspector, whose command-line mode suits CI. [S43] [S44] [S45]
+
+Security: [S42]
+
+- Treat tool descriptions, annotations, and tool results from any server we do not own as untrusted input; they can carry prompt injection.
+- Connect only trusted servers, allowlist the tools an agent may call, and require approval for consequential ones.
+- Pin server versions or packages: a server can change its tools silently.
+- Proxy servers must get per-client consent, match redirect URIs exactly, and check OAuth URLs a server supplies before following them.
+
+Unverified at last review: whether the Claude API connector and Fin speak the 2026-07-28 protocol (their docs still show SSE endpoints), and the exact Python import path in SDK v2.
 
 ## Context and memory
 
@@ -209,7 +267,7 @@ The canonical consumers are listed here before their implementation units create
 
 ## Source inventory
 
-The Anthropic PDF is the canonical architecture source; the similarly named engineering article is intentionally excluded to avoid duplicate ingestion. Access dates record the most recent link and guidance review. Vendor sources (S27, S29, S33 to S39) describe their own products; treat their performance claims as unverified until reproduced on our data.
+The Anthropic PDF is the canonical architecture source; the similarly named engineering article is intentionally excluded to avoid duplicate ingestion. Access dates record the most recent link and guidance review. Vendor sources (S27, S29, S33 to S39, S47 to S54) describe their own products; treat their performance claims as unverified until reproduced on our data.
 
 | Marker | Source ID | Source and rationale | Accessed |
 |---|---|---|---|
@@ -253,3 +311,17 @@ The Anthropic PDF is the canonical architecture source; the similarly named engi
 | S38 | `intercom-fin-metrics` | [Intercom, *Update to Fin performance metrics*](https://www.intercom.com/help/en/articles/15599377-update-to-fin-performance-metrics) - resolution definitions, assumed resolutions, and outcome-based billing. | 2026-12-15 |
 | S39 | `intercom-fin-reranker` | [Intercom, *How we built a world-class reranker for Fin*](https://fin.ai/research/how-we-built-a-world-class-reranker-for-fin/) - Fin's retrieval chain and its in-house fine-tuned reranker. | 2026-12-15 |
 | S40 | `openai-agents-api` | [OpenAI, *Introducing the Agents API*](https://openai.com/index/introducing-the-agents-api/) - managed harness with compaction, tool search, and programmatic tool calling. | 2026-12-15 |
+| S41 | `mcp-authorization` | [MCP specification, *Authorization*](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) - OAuth 2.1 resource-server model, client ID metadata documents, resource indicators, no token passthrough. | 2026-12-15 |
+| S42 | `mcp-security` | [MCP specification, *Security best practices*](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices) - confused deputy, SSRF, handle hijacking, least-privilege scopes. | 2026-12-15 |
+| S43 | `mcp-build-server` | [MCP, *Build a server*](https://modelcontextprotocol.io/docs/develop/build-server) - Python and TypeScript quickstarts and the stdout rule for local servers. | 2026-12-15 |
+| S44 | `mcp-python-sdk-migration` | [MCP Python SDK, *Migration guide*](https://py.sdk.modelcontextprotocol.io/migration/) - FastMCP renamed `MCPServer` in SDK v2. | 2026-12-15 |
+| S45 | `mcp-inspector` | [MCP, *Inspector*](https://modelcontextprotocol.io/docs/tools/inspector) - testing servers in web, command-line and terminal modes across protocol eras. | 2026-12-15 |
+| S46 | `mcp-registry` | [MCP, *Registry*](https://modelcontextprotocol.io/registry/about) - preview registry of public server metadata and self-hosted registries. | 2026-12-15 |
+| S47 | `claude-code-mcp` | [Claude Code, *Connect to tools via MCP*](https://code.claude.com/docs/en/mcp) - adding servers, scopes, `.mcp.json`, OAuth and header options. | 2026-12-15 |
+| S48 | `claude-api-mcp-connector` | [Claude API, *MCP connector*](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector) - remote MCP tools from the Messages API with caller-supplied tokens. | 2026-12-15 |
+| S49 | `anthropic-tool-search` | [Claude API, *Tool search tool*](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) - context cost of tool definitions and deferred loading. | 2026-12-15 |
+| S50 | `anthropic-code-execution-mcp` | [Anthropic, *Code execution with MCP*](https://www.anthropic.com/engineering/code-execution-with-mcp) - calling MCP tools from code to cut context use. | 2026-12-15 |
+| S51 | `claude-ai-custom-connectors` | [Claude, *Add a custom connector*](https://claude.com/docs/connectors/custom/add-unlisted) - remote MCP servers in claude.ai and their auth options. | 2026-12-15 |
+| S52 | `openai-mcp` | [OpenAI, *Connectors and MCP servers*](https://developers.openai.com/api/docs/guides/tools-connectors-mcp) - the Responses `mcp` tool, approvals, allowlists and deferred loading. | 2026-12-15 |
+| S53 | `langchain-mcp` | [LangChain, *MCP*](https://docs.langchain.com/oss/python/langchain/mcp) - `MCPAdapter` for LangChain agents. | 2026-12-15 |
+| S54 | `intercom-fin-mcp` | [Intercom, *Add MCP connectors to Fin*](https://fin.ai/help/en/articles/13976067-add-mcp-connectors-for-popular-apps-or-custom-mcps) - Fin custom MCP connectors, shared OAuth and one call per turn. | 2026-12-15 |
